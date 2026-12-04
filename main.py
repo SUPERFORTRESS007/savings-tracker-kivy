@@ -1,60 +1,235 @@
+"""Savings Tracker (Kivy). Save as main.py and run: python main.py"""
+import calendar
+import json
+import math
+import os
+import random
+import re
+import time
+from datetime import date, timedelta
+
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.core.window import Window
-from kivy.graphics import Color, Rectangle
+from kivy.graphics import Color, Line, Rectangle
 from kivy.metrics import dp, sp
-from kivy.properties import ListProperty
+from kivy.properties import ListProperty, NumericProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
+from kivy.uix.modalview import ModalView
+from kivy.uix.popup import Popup
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.spinner import Spinner
 from kivy.uix.textinput import TextInput
+from kivy.uix.widget import Widget
+from kivy.utils import escape_markup
 
-THEMES = [
-    {"name": "1. Cosmic ", "bg": "#1E2229", "card": "#2D333F", "input": "#3A4252", "accent": "#E0A899", "text": "#FFFFFF", "accent_text": "#1E2229", "muted": "#8FA0B3"},
-    {"name": "2. Cyberpunk ", "bg": "#050505", "card": "#121212", "input": "#1C1C1C", "accent": "#00F5D4", "text": "#FFFFFF", "accent_text": "#050505", "muted": "#666666"},
-    {"name": "3. Forest ", "bg": "#1B2421", "card": "#24302B", "input": "#2F3E37", "accent": "#A3C6B4", "text": "#FFFFFF", "accent_text": "#1B2421", "muted": "#6E8579"},
-    {"name": "4. Midnight ", "bg": "#2E3440", "card": "#3B4252", "input": "#434C5E", "accent": "#88C0D0", "text": "#FFFFFF", "accent_text": "#2E3440", "muted": "#D8DEE9"},
-    {"name": "5. Golden ", "bg": "#111111", "card": "#1A1A1A", "input": "#2A2A2A", "accent": "#D4AF37", "text": "#FFFFFF", "accent_text": "#111111", "muted": "#AA8C2C"},
-    {"name": "6. Crimson ", "bg": "#1A0F11", "card": "#2A181B", "input": "#3D2327", "accent": "#FF4A5A", "text": "#FFFFFF", "accent_text": "#1A0F11", "muted": "#B3343F"},
-    {"name": "7. Royal Amethyst", "bg": "#120E1A", "card": "#1F192B", "input": "#2D243F", "accent": "#9B5DE5", "text": "#FFFFFF", "accent_text": "#120E1A", "muted": "#7B46B8"},
-    {"name": "8. Orlando Pirates", "bg": "#0D0D0D", "card": "#1A1A1A", "input": "#262626", "accent": "#FFFFFF", "text": "#FFFFFF", "accent_text": "#0D0D0D", "muted": "#999999"},
-    {"name": "9. Mamelodi Sundowns", "bg": "#00529C", "card": "#00407A", "input": "#002F5C", "accent": "#FFD200", "text": "#FFFFFF", "accent_text": "#00529C", "muted": "#A2C4E3"},
-    {"name": "10. Springbok Green", "bg": "#00462C", "card": "#003320", "input": "#002114", "accent": "#FFC222", "text": "#FFFFFF", "accent_text": "#00462C", "muted": "#99B5AB"},
-    {"name": "11. Ocean", "bg": "#0A1128", "card": "#1C2541", "input": "#3B4465", "accent": "#00B4D8", "text": "#FFFFFF", "accent_text": "#0A1128", "muted": "#8D99AE"},
-    {"name": "12. Sunset ", "bg": "#231105", "card": "#3A4252", "input": "#5C2E0F", "accent": "#F77F00", "text": "#FFFFFF", "accent_text": "#231105", "muted": "#A8846A"},
-    {"name": "13. Platinum", "bg": "#E5E5E5", "card": "#FFFFFF", "input": "#F5F5F5", "accent": "#2B2D42", "text": "#1D3557", "accent_text": "#FFFFFF", "muted": "#6C757D"},
-    {"name": "14. Solar Flare", "bg": "#1C0A00", "card": "#331400", "input": "#4D1F00", "accent": "#FFB703", "text": "#FFFFFF", "accent_text": "#1C0A00", "muted": "#9E7B66"},
-    {"name": "15. Slime", "bg": "#0D1A0D", "card": "#1A331A", "input": "#264D26", "accent": "#39FF14", "text": "#FFFFFF", "accent_text": "#0D1A0D", "muted": "#739973"},
-    {"name": "16. Retro ", "bg": "#200B3B", "card": "#34115C", "input": "#4C1C85", "accent": "#FF007F", "text": "#00FFFF", "accent_text": "#200B3B", "muted": "#A482D4"},
-    {"name": "17. Electric Vapor", "bg": "#0F001A", "card": "#1D0033", "input": "#310052", "accent": "#BD00FF", "text": "#00FF99", "accent_text": "#0F001A", "muted": "#9475A8"},
-    {"name": "18. Stealth", "bg": "#121315", "card": "#1E2022", "input": "#2B2E30", "accent": "#4A5056", "text": "#E3E4E6", "accent_text": "#FFFFFF", "muted": "#6A7075"},
-    {"name": "19. Desert ", "bg": "#2C251E", "card": "#3D342A", "input": "#524639", "accent": "#C2A67D", "text": "#FFFFFF", "accent_text": "#2C251E", "muted": "#A19284"},
-    {"name": "20. Matrix", "bg": "#000000", "card": "#050B05", "input": "#0A140A", "accent": "#00FF00", "text": "#33FF33", "accent_text": "#000000", "muted": "#005500"},
-    {"name": "21. Blizzard", "bg": "#D8F3DC", "card": "#B7E4C7", "input": "#95D5B2", "accent": "#1B4332", "text": "#081C15", "accent_text": "#D8F3DC", "muted": "#40916C"},
-    {"name": "22. Copper ", "bg": "#221A15", "card": "#332720", "input": "#47362C", "accent": "#D05A3F", "text": "#FFFFFF", "accent_text": "#221A15", "muted": "#967A6C"},
-    {"name": "23. Birthday Amethyst", "bg": "#240046", "card": "#3C096C", "input": "#5A189A", "accent": "#EA54FF", "text": "#FFFFFF", "accent_text": "#240046", "muted": "#C77DFF"}
-]
+UP, FLAT, DOWN = "#2FD07A", "#F0A04B", "#EF5B5B"
+DAY = 86400
+MIN_YEAR, MAX_YEAR = 1, 9999  # the range Python dates (and so this calendar) support
 
-LANGUAGES = {
-    "English": {"total_lbl": "TOTAL FARE COST", "fare_lbl": "ENTER FARE FOR 1 PERSON: R", "grid_lbl": "TAP QUANTITY PAYING TOGETHER:", "note_lbl": "NOTE PASSED FORWARD: R", "calc_btn": "CALCULATE CHANGE", "init_status": "AWAITING CASH INPUT", "short_status": "SHORTAGE: IMALI ISHODILE!", "reset_btn": "RESET", "undo_btn": "UNDO LAST", "person": "People"},
-    "isiZulu": {"total_lbl": "IMALI ENGEZIWE SEKUHLELO", "fare_lbl": "FAKA IPRESI YOMUNTU OY'1: R", "grid_lbl": "TAP ABANTU ABABHADALAYO:", "note_lbl": "I-NOTE EYI-FRONT: R", "calc_btn": "BALA U-SHINTSHO", "init_status": "INDLELA EYA PHRAMBILI", "short_status": "IMALI ISHODILE EPHRAMBILI!", "reset_btn": "SUSA", "undo_btn": "BUYISELA", "person": "Abantu"},
-    "isiXhosa": {"total_lbl": "IMALI EDIBANISIWEYO", "fare_lbl": "FAKA INTLAWULO YOMNTU OY'1: R", "grid_lbl": "COFA ABANTU ABABHATALAYO:", "note_lbl": "I-NOTE EDIPHISIWEYO: R", "calc_btn": "BALA UTSHINTSHO", "init_status": "INDLELA EYA PHAMBILI", "short_status": "IMALI ENKILE IYASHOTA!", "reset_btn": "CIMA", "undo_btn": "BUYISELA", "person": "Abantu"},
-    "Sesotho": {"total_lbl": "CHELETE E KOPANTSENG", "fare_lbl": "KENYA TEFO YA MOTHO A LE 1: R", "grid_lbl": "TLICHA BATHO BA LEFANG MAREO:", "note_lbl": "I-NOTE E FETISITSOENG: R", "calc_btn": "BALA CHENTJHI", "init_status": "TSELA E YA PELE", "short_status": "CHELETE EA TLHAELLA!", "reset_btn": "TLOSA", "undo_btn": "KHUTLISA", "person": "Batho"},
-    "Afrikaans": {"total_lbl": "TOTALE REISGELD KOSTE", "fare_lbl": "VOER REISGELD PER PERSOON IN: R", "grid_lbl": "TIK AANTAL MENSE WAT SAAM BETAAL:", "note_lbl": "BANKNOOT DEURGEGEE: R", "calc_btn": "BEREKEN KLEINGELD", "init_status": "WAG VIR KONTANTINSET", "short_status": "TE KORT: REISGELD KORT!", "reset_btn": "HERSTEL", "undo_btn": "MAAK OP", "person": "Mense"},
-    "Setswana": {"total_lbl": "TLHOTLHWA YA MADI PHATLALATSENG", "fare_lbl": "KENYA MADI FA LABONE MOTHO A LE 1: R", "grid_lbl": "COFA PALO YA BATHO BA BA LEFANG:", "note_lbl": "I-NOTE E ROMETSWEGO: R", "calc_btn": "BALA CHENTJHI", "init_status": "TSELA E YA PELE", "short_status": "MADI A A TLHAELLA!", "reset_btn": "TLOSA", "undo_btn": "BOEA", "person": "Batho"},
-    "Xitsonga": {"total_lbl": "NTSENGO HINKWAWO WA MUKHAU", "fare_lbl": "NGHENISA MUKHAU WA MUNHU UN'WE: R", "grid_lbl": "TSHIKETA VUNYINGI BYA VAHAKERI:", "note_lbl": "XIPHEPHETA XA MALI: R", "calc_btn": "KONTOLA CHENTJHI", "init_status": "KUMBA MALI YA MUKHAU", "short_status": "MALI YA TLHAELLA!", "reset_btn": "BASISA", "undo_btn": "BUYISA", "person": "Vanhu"},
-    "siSwati": {"total_lbl": "INHLANGANISO YETIMALI", "fare_lbl": "FAKA INTSENGO YEMUNTFU ENYE: R", "grid_lbl": "COFA LABABHADALA KANYE NEBANYE:", "note_lbl": "I-NOTE LELSEDLULISWE PHAMBILI: R", "calc_btn": "BALA USHINTSHO", "init_status": "INDLELA LEYA PHAMBILI", "short_status": "IMALANA IYASHOTA!", "reset_btn": "SUSA", "undo_btn": "BUYISA", "person": "Bantfu"},
-    "Tshivenda": {"total_lbl": "MUTALADZI WA MADI KHATHI", "fare_lbl": "DZHENISANI MUTENGO WA MUTHU A LE 1: R", "grid_lbl": "NYIKADZANI PALO YA VHA HAKERAHO:", "note_lbl": "TSIENTSI E FHATSHILAKHO: R", "calc_btn": "VALA CHENTSHI", "init_status": "PHANDA HA MADI KHATHI", "short_status": "MADI A A THAHELA!", "reset_btn": "FHEDZISANI", "undo_btn": "VHUSELA", "person": "Vhathu"},
-    "isiNdebele": {"total_lbl": "IMALI ENGEZIWEKO LELIZWE", "fare_lbl": "FAKA INTWALA YOMUNTU OY'1: R", "grid_lbl": "COFA ABANTU ABABHADALAKO BESALANA:", "note_lbl": "I-NOTE EDLULISWE PHAMBILI: R", "calc_btn": "BALA USHINTSHO", "init_status": "INDLELA EYA PHAMBILI", "short_status": "IMALI IYASHOTA PHAMBILI!", "reset_btn": "SUSA", "undo_btn": "BUYISELA", "person": "Abantu"},
-    "Sepedi": {"total_lbl": "CHELETE E KOPANTSENG PHASHA", "fare_lbl": "KENYA TEFO YA MOTHO A LE 1: R", "grid_lbl": "TLICHA PALO YA BATHO BA LEFANG:", "note_lbl": "I-NOTE E SEPETSITSOENG: R", "calc_btn": "BALA CHENTJHI", "init_status": "TSELA E YA PELE", "short_status": "CHELETE EA TLHAELLA!", "reset_btn": "TLOSA", "undo_btn": "BUSA", "person": "Batho"}
+# Bright colours for the goal calendar.
+BRIGHT = ["#FF2D95", "#00E5FF", "#FFEA00", "#76FF03", "#FF9100", "#E040FB"]
+UNITS = [("YEARS", "#FF2D95"), ("MONTHS", "#448AFF"), ("WEEKS", "#E040FB"), ("DAYS", "#00E5FF"),
+         ("HOURS", "#FFEA00"), ("MINUTES", "#76FF03"), ("SECONDS", "#FF9100")]
+TEEN_UNITS = ("WEEKS", "DAYS", "HOURS", "MINUTES", "SECONDS")
+
+# Each age group has its own colour theme.
+AGES = {
+    "teen": {
+        "name": "Teen", "range": "13-17",
+        "rule": "50% spend, 30% short-term goals, 20% long-term savings.",
+        "bg": "#050505", "card": "#121212", "input": "#1C1C1C", "accent": "#00F5D4",
+        "text": "#FFFFFF", "accent_text": "#050505", "muted": "#7A7A7A",
+    },
+    "youth": {
+        "name": "Youth", "range": "18-25",
+        "rule": "50% needs, 30% wants, 20% savings.",
+        "bg": "#120E1A", "card": "#1F192B", "input": "#2D243F", "accent": "#9B5DE5",
+        "text": "#FFFFFF", "accent_text": "#120E1A", "muted": "#8F7BB5",
+    },
+    "adult": {
+        "name": "Adult", "range": "26-54",
+        "rule": "Add your monthly expenses. Wants are capped at 10% of income.",
+        "bg": "#111111", "card": "#1A1A1A", "input": "#2A2A2A", "accent": "#D4AF37",
+        "text": "#FFFFFF", "accent_text": "#111111", "muted": "#AA8C2C",
+    },
+    "pensioner": {
+        "name": "Pensioner", "range": "55+",
+        "rule": "No wants. Everything left after expenses goes into savings.",
+        "bg": "#1B2421", "card": "#24302B", "input": "#2F3E37", "accent": "#A3C6B4",
+        "text": "#FFFFFF", "accent_text": "#1B2421", "muted": "#7E9A8C",
+    },
 }
+
+
+def load_quotes():
+    try:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quotes.json")
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+QUOTES = load_quotes()
 
 
 def color_from_hex(value):
     value = value.lstrip("#")
     return [int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)] + [1]
+
+
+def money(value):
+    return f"R {value:,.2f}"
+
+
+def to_float(text):
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def plan_rows(age, income, expenses):
+    if age == "teen":
+        return [("Spend", income * .5, "50%"), ("Short-term goals", income * .3, "30%"),
+                ("Long-term savings", income * .2, "20%")]
+    if age == "youth":
+        return [("Needs", income * .5, "50%"), ("Wants", income * .3, "30%"),
+                ("Savings", income * .2, "20%")]
+    left = max(income - expenses, 0)
+    if age == "adult":
+        wants = min(income * .1, left)
+        return [("Monthly expenses", expenses, ""), ("Wants", wants, "max 10%"),
+                ("Savings", left - wants, "")]
+    return [("Monthly expenses", expenses, ""), ("Wants", 0, "none"),
+            ("Savings", left, "all that is left")]
+
+
+def goal_status(goal):
+    log = goal["log"]
+    if not log:
+        return "No deposits yet", FLAT
+    last = log[-1]
+    n = days_ago(last["t"])
+    if n > 7:
+        return f"Standing still ({n} days)", FLAT
+    if last["type"] == "deposit":
+        return "Saving money", UP
+    return "Losing money from your target", DOWN
+
+
+def month_totals(goal):
+    now = time.localtime()
+    dep = wd = 0.0
+    for x in goal["log"]:
+        t = time.localtime(x["t"])
+        if (t.tm_year, t.tm_mon) == (now.tm_year, now.tm_mon):
+            if x["type"] == "deposit":
+                dep += x["amt"]
+            else:
+                wd += x["amt"]
+    return dep, wd
+
+
+def days_ago(ts):
+    return max(0, (date.today() - date.fromtimestamp(ts)).days)
+
+
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def day_stats(goal):
+    days = {date.fromtimestamp(x["t"]) for x in goal["log"] if x["type"] == "deposit"}
+    d = date.today()
+    if d not in days:
+        d -= timedelta(days=1)
+    streak = 0
+    while d in days:
+        streak += 1
+        d -= timedelta(days=1)
+    return days_ago(goal["id"]) + 1, streak, len(days)
+
+
+def last_deposit_text(goal):
+    deps = [x for x in goal["log"] if x["type"] == "deposit"]
+    if not deps:
+        return "No deposits yet"
+    n = days_ago(deps[-1]["t"])
+    if n == 0:
+        return "Last deposit: today"
+    if n == 1:
+        return "Last deposit: yesterday"
+    return f"Last deposit: {n} days ago"
+
+
+def invert_hex(value):
+    r, g, b = color_from_hex(value)[:3]
+    return [1 - r, 1 - g, 1 - b, 1]
+
+
+def readable_on(rgba):
+    r, g, b = rgba[:3]
+    return [0, 0, 0, 1] if 0.299 * r + 0.587 * g + 0.114 * b > 0.55 else [1, 1, 1, 1]
+
+
+def parse_date_text(text):
+    """Accepts 2030-05-14, 14/05/2030, 2030-05, 05/2030 or 2030 -> (year, month, day or None)."""
+    parts = re.findall(r"\d+", text)
+    if not 1 <= len(parts) <= 3:
+        return None
+    year_i = next((i for i, p in enumerate(parts) if len(p) >= 3), None)
+    if year_i is None:
+        return None
+    year = int(parts[year_i])
+    rest = [int(p) for i, p in enumerate(parts) if i != year_i]
+    if not rest:
+        month, day = 1, None
+    elif len(rest) == 1:
+        month, day = rest[0], None
+    elif year_i == 0:
+        month, day = rest[0], rest[1]
+    else:
+        month, day = rest[1], rest[0]
+    if not (MIN_YEAR <= year <= MAX_YEAR and 1 <= month <= 12):
+        return None
+    if day is not None:
+        try:
+            date(year, month, day)
+        except ValueError:
+            return None
+    return year, month, day
+
+
+def units_for(age):
+    return [u for u, _c in UNITS if age != "teen" or u in TEEN_UNITS]
+
+
+def forecast(goal, data):
+    """How long until the goal is reached. Sleep shrinks the hours you can earn."""
+    remaining = goal["target"] - goal["saved"]
+    if remaining <= 0:
+        return "done"
+    awake = 24 - min(max(data["sleep"], 0), 23)
+    earn = data["earn_hours"]
+    hours = min(earn, awake) if earn > 0 else awake
+    if data["rate"] > 0:
+        daily = data["rate"] * hours
+    else:  # use your own history, assuming a 16 hour awake day
+        daily = max(goal["saved"], 0) / max(day_stats(goal)[0], 1) * hours / 16
+    if daily <= 0:
+        return None
+    return {"days": remaining / daily, "daily": daily, "awake": awake, "hours": hours}
+
+
+def unit_values(days):
+    return {"YEARS": f"{days / 365.25:,.2f}", "MONTHS": f"{days / 30.4375:,.1f}",
+            "WEEKS": f"{days / 7:,.1f}", "DAYS": f"{days:,.1f}", "HOURS": f"{days * 24:,.0f}",
+            "MINUTES": f"{days * 1440:,.0f}", "SECONDS": f"{days * 86400:,.0f}"}
 
 
 class ColorPanel(BoxLayout):
@@ -63,303 +238,877 @@ class ColorPanel(BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         with self.canvas.before:
-            self._color_instruction = Color(*self.panel_color)
-            self._rectangle = Rectangle(pos=self.pos, size=self.size)
-        self.bind(pos=self._update_rectangle, size=self._update_rectangle)
-        self.bind(panel_color=self._update_color)
+            self._color = Color(*self.panel_color)
+            self._rect = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._update, size=self._update, panel_color=self._update)
 
-    def _update_rectangle(self, *_):
-        self._rectangle.pos = self.pos
-        self._rectangle.size = self.size
-
-    def _update_color(self, *_):
-        self._color_instruction.rgba = self.panel_color
+    def _update(self, *_):
+        self._rect.pos = self.pos
+        self._rect.size = self.size
+        self._color.rgba = self.panel_color
 
 
-class TaxiCalcZA(App):
-    def _fit_label(self, instance, size):
-        instance.text_size = size
+class Bar(Widget):
+    value = NumericProperty(0)
+    track_color = ListProperty([.2, .2, .2, 1])
+    fill_color = ListProperty([1, 1, 1, 1])
 
-    def make_label(self, text, height=dp(24), font_size=sp(10), bold=False):
-        lbl = Label(text=text, font_size=font_size, bold=bold, halign="left", valign="middle", size_hint_y=None, height=height)
-        lbl.bind(size=self._fit_label)
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.bind(pos=self.draw, size=self.draw, value=self.draw,
+                  track_color=self.draw, fill_color=self.draw)
+        self.draw()
+
+    def draw(self, *_):
+        self.canvas.clear()
+        with self.canvas:
+            Color(*self.track_color)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*self.fill_color)
+            Rectangle(pos=self.pos, size=(self.width * min(max(self.value, 0), 1), self.height))
+
+
+class Graph(Widget):
+    """Line graph: green = deposit, red = withdrawal, dashed line = target."""
+    points = ListProperty([])
+    target = NumericProperty(1)
+    line_color = ListProperty([.5, .5, .5, 1])
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.bind(pos=self.draw, size=self.draw, points=self.draw, target=self.draw)
+        self.draw()
+
+    def draw(self, *_):
+        self.canvas.clear()
+        pts = list(self.points)
+        if len(pts) < 2:
+            return
+        pad = dp(8)
+        w, h = self.width - 2 * pad, self.height - 2 * pad
+        top = max([self.target] + pts) or 1
+        n = len(pts) - 1
+
+        def px(i):
+            return self.x + pad + w * i / n
+
+        def py(v):
+            return self.y + pad + h * v / top
+
+        with self.canvas:
+            Color(*self.line_color)
+            Line(points=[self.x + pad, py(self.target), self.right - pad, py(self.target)],
+                 dash_length=dp(4), dash_offset=dp(4))
+            for i in range(1, n + 1):
+                if pts[i] > pts[i - 1]:
+                    c = UP
+                elif pts[i] < pts[i - 1]:
+                    c = DOWN
+                else:
+                    c = FLAT
+                Color(*color_from_hex(c))
+                Line(points=[px(i - 1), py(pts[i - 1]), px(i), py(pts[i])], width=dp(2))
+
+
+class AnalogClock(Widget):
+    face_color = ListProperty([.5, .5, .5, 1])
+    hand_color = ListProperty([1, 1, 1, 1])
+    second_color = ListProperty([1, 0, 0, 1])
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.bind(pos=self.draw, size=self.draw)
+        self.draw()
+
+    def draw(self, *_):
+        self.canvas.clear()
+        cx, cy = self.center
+        r = min(self.width, self.height) / 2 - dp(4)
+        now = time.localtime()
+        hour = ((now.tm_hour % 12) + now.tm_min / 60) / 12
+        minute = (now.tm_min + now.tm_sec / 60) / 60
+        second = now.tm_sec / 60
+
+        def tip(frac, length):
+            angle = math.pi / 2 - 2 * math.pi * frac
+            return cx + math.cos(angle) * r * length, cy + math.sin(angle) * r * length
+
+        with self.canvas:
+            Color(*self.face_color)
+            Line(circle=(cx, cy, r), width=dp(2))
+            for i in range(12):
+                x1, y1 = tip(i / 12, 0.86)
+                x2, y2 = tip(i / 12, 0.98)
+                Line(points=[x1, y1, x2, y2], width=dp(1.5 if i % 3 == 0 else 1))
+            Color(*self.hand_color)
+            Line(points=[cx, cy, *tip(hour, 0.5)], width=dp(3), cap="round")
+            Line(points=[cx, cy, *tip(minute, 0.78)], width=dp(2), cap="round")
+            Color(*self.second_color)
+            Line(points=[cx, cy, *tip(second, 0.88)], width=dp(1))
+
+
+class DoubleTapLabel(Label):
+    """Label that calls callback when it is double tapped."""
+
+    def __init__(self, callback=None, **kwargs):
+        super().__init__(**kwargs)
+        self.callback = callback
+
+    def on_touch_down(self, touch):
+        if self.callback and self.collide_point(*touch.pos) and touch.is_double_tap:
+            self.callback()
+            return True
+        return super().on_touch_down(touch)
+
+
+class Burger(Button):
+    """Hamburger button: three bars drawn on the canvas."""
+    bar_color = ListProperty([0, 0, 0, 1])
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.bind(pos=self.draw, size=self.draw, bar_color=self.draw)
+        self.draw()
+
+    def draw(self, *_):
+        self.canvas.after.clear()
+        w, h = dp(24), dp(3)
+        x = self.center_x - w / 2
+        with self.canvas.after:
+            Color(*self.bar_color)
+            for dy in (-dp(8), 0, dp(8)):
+                Rectangle(pos=(x, self.center_y + dy - h / 2), size=(w, h))
+
+
+class SavingsApp(App):
+    # ---------- data ----------
+    def data_path(self):
+        return os.path.join(self.user_data_dir, "savings_data.json")
+
+    def load(self):
+        self.data = {"age": None, "income": 0.0, "expenses": 0.0, "goals": [],
+                     "sleep": 8.0, "earn_hours": 0.0, "rate": 0.0,
+                     "unit": "All units"}
+        try:
+            with open(self.data_path(), encoding="utf-8") as f:
+                saved = json.load(f)
+            if isinstance(saved, dict):
+                self.data.update(saved)
+        except (OSError, ValueError):
+            pass
+        if self.data["age"] not in AGES:
+            self.data["age"] = None
+
+    def save(self):
+        try:
+            with open(self.data_path(), "w", encoding="utf-8") as f:
+                json.dump(self.data, f)
+        except OSError:
+            pass
+
+    # ---------- widget helpers (all use the current age theme) ----------
+    def col(self, key):
+        return color_from_hex(self.t[key])
+
+    def label(self, text, size=10, bold=False, color="muted", height=dp(22), halign="left"):
+        lbl = Label(text=text, font_size=sp(size), bold=bold, color=self.col(color),
+                    halign=halign, valign="middle", size_hint_y=None, height=height)
+        lbl.bind(size=lambda inst, s: setattr(inst, "text_size", s))
         return lbl
 
-    def make_input(self, hint):
-        return TextInput(hint_text=hint, multiline=False, input_filter="float", font_size=sp(16), size_hint_y=None, height=dp(42), padding=[dp(10), dp(10)])
+    def entry(self, hint, numeric=True, text=""):
+        return TextInput(hint_text=hint, text=text, multiline=False,
+                         input_filter="float" if numeric else None, font_size=sp(15),
+                         size_hint_y=None, height=dp(42), padding=[dp(10), dp(10)],
+                         background_color=self.col("input"), foreground_color=self.col("text"),
+                         hint_text_color=self.col("muted"), cursor_color=self.col("accent"))
 
+    def button(self, text, callback, filled=True, height=dp(44)):
+        return Button(text=text, font_size=sp(12), bold=True, size_hint_y=None, height=height,
+                      background_normal="", background_down="",
+                      background_color=self.col("accent" if filled else "input"),
+                      color=self.col("accent_text" if filled else "accent"),
+                      on_release=callback)
+
+    def card(self):
+        panel = ColorPanel(orientation="vertical", size_hint_y=None, padding=[dp(12), dp(10)],
+                           spacing=dp(6), panel_color=self.col("card"))
+        panel.bind(minimum_height=panel.setter("height"))
+        return panel
+
+    def stack(self, spacing=0):
+        box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=spacing)
+        box.bind(minimum_height=box.setter("height"))
+        return box
+
+    # ---------- app ----------
     def build(self):
-        self.title = "Amethyst Matrix 23"
-        self.total = 0.0
-        self.entry_log = []
-        self.theme_index = 0
-        self.status_kind = "awaiting"
+        self.title = "Savings Tracker"
+        Window.softinput_mode = "below_target"
+        self.load()
+        self.t = AGES[self.data["age"] or "teen"]
+        self.tick = None
+        self.last_day = ""
+        self._fc_busy = False
+        self.fc_map = {}
+        self.goal_cards = {}
+        self._msg_event = None
+        self.menu = None
+        self.sel_date = None
+        self._finish = {}
+        self.shell = BoxLayout(orientation="vertical", size_hint_x=None)
+        outer = BoxLayout(orientation="horizontal")
+        outer.add_widget(Widget())
+        outer.add_widget(self.shell)
+        outer.add_widget(Widget())
+        Window.bind(width=self.fit_width)
+        self.fit_width()
+        if self.data["age"]:
+            self.show_main()
+        else:
+            self.show_ages()
+        return outer
 
-        self.root_layout = BoxLayout(orientation="vertical", spacing=dp(4))
+    # ---------- age screen ----------
+    def show_ages(self, *_):
+        self.stop_tick()
+        Window.clearcolor = color_from_hex("#15121C")
+        self.shell.clear_widgets()
+        box = BoxLayout(orientation="vertical", padding=dp(20), spacing=dp(12))
+        title = Label(text="Which group are you in?", font_size=sp(22), bold=True,
+                      size_hint_y=None, height=dp(56))
+        sub = Label(text="Your colours and monthly budget guide match your stage of life.",
+                    font_size=sp(12), color=color_from_hex("#9A93AD"), halign="center",
+                    size_hint_y=None, height=dp(40))
+        sub.bind(size=lambda inst, s: setattr(inst, "text_size", s))
+        box.add_widget(title)
+        box.add_widget(sub)
+        for key, a in AGES.items():
+            box.add_widget(Button(
+                text=f"{a['name'].upper()}\n{a['range']}", font_size=sp(20), bold=True,
+                halign="center", background_normal="", background_down="",
+                background_color=color_from_hex(a["accent"]), color=color_from_hex(a["accent_text"]),
+                on_release=lambda _b, k=key: self.choose_age(k)))
+        self.shell.add_widget(box)
 
-        self.theme_button = Button(size_hint_y=None, height=dp(44), font_size=sp(12), bold=True, background_normal="", background_down="", on_release=self.cycle_theme)
-        self.root_layout.add_widget(self.theme_button)
+    def choose_age(self, key):
+        self.data["age"] = key
+        self.save()
+        self.show_main()
+
+    # ---------- main screen ----------
+    def show_main(self):
+        self.stop_tick()
+        age = self.data["age"]
+        self.t = AGES[age]
+        Window.clearcolor = self.col("bg")
+        self.shell.clear_widgets()
+
+        header = BoxLayout(size_hint_y=None, height=dp(50), spacing=dp(4))
+        header.add_widget(Burger(size_hint_x=None, width=dp(56), background_normal="",
+                                 background_down="", background_color=self.col("accent"),
+                                 bar_color=self.col("accent_text"),
+                                 on_release=lambda _b: self.menu.open()))
+        header.add_widget(self.button(
+            f"{self.t['name'].upper()} ({self.t['range']}) - CHANGE AGE GROUP",
+            self.show_ages, height=dp(50)))
+        self.shell.add_widget(header)
+        self.msg_label = Label(text="", font_size=sp(12), bold=True, size_hint_y=None, height=0,
+                               color=color_from_hex(DOWN))
+        self.shell.add_widget(self.msg_label)
 
         scroll = ScrollView()
-        self.content = BoxLayout(orientation="vertical", size_hint_y=None, padding=[dp(16), dp(4), dp(16), dp(10)], spacing=dp(5))
-        self.content.bind(minimum_height=self.content.setter("height"))
-        scroll.add_widget(self.content)
-        self.root_layout.add_widget(scroll)
+        content = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(10),
+                            padding=[dp(14), dp(10), dp(14), dp(20)])
+        content.bind(minimum_height=content.setter("height"))
+        scroll.add_widget(content)
+        self.shell.add_widget(scroll)
 
-        # Language selector
-        language_row = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(5))
-        self.language_label = self.make_label("CHOOSE LANGUAGE:", height=dp(38), font_size=sp(9), bold=True)
-        self.language_label.size_hint_x = 0.55
-        self.language_spinner = Spinner(text="English", values=list(LANGUAGES.keys()), size_hint_x=0.45, font_size=sp(11), background_normal="")
-        self.language_spinner.bind(text=self.switch_language)
-        language_row.add_widget(self.language_label)
-        language_row.add_widget(self.language_spinner)
-        self.content.add_widget(language_row)
+        # hamburger menu: time and goal calendar live here
+        menu = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
+        top = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        top.add_widget(self.label("TIME AND GOAL CALENDAR", 12, True, "accent", dp(44)))
+        close = self.button("CLOSE", lambda _b: self.menu.dismiss(), filled=False, height=dp(44))
+        close.size_hint_x = None
+        close.width = dp(90)
+        top.add_widget(close)
+        menu.add_widget(top)
+        menu_scroll = ScrollView()
+        menu_content = self.stack(dp(10))
+        menu_scroll.add_widget(menu_content)
+        menu.add_widget(menu_scroll)
+        self.menu = ModalView(size_hint=(None, 0.94), width=min(Window.width * 0.96, dp(600)),
+                              background="",
+                              background_color=self.col("bg"), auto_dismiss=True)
+        self.menu.add_widget(menu)
 
-        # Total card
-        self.dashboard = ColorPanel(orientation="vertical", size_hint_y=None, height=dp(84), padding=[dp(10), dp(4)])
-        self.total_label = self.make_label("TOTAL FARE COST", height=dp(20), font_size=sp(9), bold=True)
-        self.bill_label = self.make_label("R 0.00", height=dp(48), font_size=sp(26), bold=True)
-        self.dashboard.add_widget(self.total_label)
-        self.dashboard.add_widget(self.bill_label)
-        self.content.add_widget(self.dashboard)
+        # clock and date (synced with the phone clock)
+        clock_card = self.card()
+        row = BoxLayout(size_hint_y=None, height=dp(120), spacing=dp(14))
+        self.clock_widget = AnalogClock(size_hint=(None, 1), width=dp(120),
+                                        face_color=self.col("muted"), hand_color=self.col("text"),
+                                        second_color=self.col("accent"))
+        row.add_widget(self.clock_widget)
+        info = BoxLayout(orientation="vertical")
+        self.time_label = self.label("", 30, True, "text", dp(44))
+        self.date_label = self.label("", 12, False, "accent", dp(40))
+        info.add_widget(Widget())
+        info.add_widget(self.time_label)
+        info.add_widget(self.date_label)
+        info.add_widget(Widget())
+        row.add_widget(info)
+        clock_card.add_widget(row)
+        menu_content.add_widget(clock_card)
 
-        # Fare input box
-        fare_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(64), spacing=dp(2))
-        self.fare_label = self.make_label("ENTER FARE FOR 1 PERSON: R", height=dp(20), bold=True)
-        self.fare_input = self.make_input("0.00")
-        fare_box.add_widget(self.fare_label)
-        fare_box.add_widget(self.fare_input)
-        self.content.add_widget(fare_box)
+        # motivational quote
+        quote_card = self.card()
+        self.quote_label = self.label("", 12, False, "accent", dp(52))
+        quote_card.add_widget(self.quote_label)
+        content.add_widget(quote_card)
 
-        # Quantity buttons grid
-        self.grid_label = self.make_label("TAP QUANTITY PAYING TOGETHER:", height=dp(22), bold=True)
-        self.content.add_widget(self.grid_label)
+        # total saved
+        total = self.card()
+        total.add_widget(self.label("TOTAL SAVED", 10, True))
+        self.total_label = self.label("R 0.00", 30, True, "text", dp(48))
+        self.count_label = self.label("", 10)
+        total.add_widget(self.total_label)
+        total.add_widget(self.count_label)
+        content.add_widget(total)
 
-        grid = GridLayout(cols=2, spacing=dp(4), size_hint_y=None, height=dp(120))
-        self.quantity_buttons = []
-        for quantity in range(1, 7):
-            button = Button(text=f"{quantity} People", font_size=sp(11), bold=True, background_normal="", background_down="")
-            button.bind(on_release=lambda _btn, count=quantity: self.add_fare(count))
-            self.quantity_buttons.append(button)
-            grid.add_widget(button)
-        self.content.add_widget(grid)
+        # monthly plan
+        plan = self.card()
+        plan.add_widget(self.label("MONTHLY PLAN", 10, True, "accent"))
+        rule = self.label(self.t["rule"], 10, False, "muted", dp(34))
+        plan.add_widget(rule)
+        plan.add_widget(self.label("MONTHLY INCOME: R", 10, True))
+        income_in = self.entry("0.00", text=f"{self.data['income']:g}" if self.data["income"] else "")
+        income_in.bind(text=lambda _i, v: self.on_money("income", v))
+        plan.add_widget(income_in)
+        if age in ("adult", "pensioner"):
+            plan.add_widget(self.label("MONTHLY EXPENSES: R", 10, True))
+            exp_in = self.entry("0.00", text=f"{self.data['expenses']:g}" if self.data["expenses"] else "")
+            exp_in.bind(text=lambda _i, v: self.on_money("expenses", v))
+            plan.add_widget(exp_in)
+        self.plan_box = self.stack(dp(2))
+        plan.add_widget(self.plan_box)
+        content.add_widget(plan)
 
-        # Calculation log
-        self.console = TextInput(text="", readonly=True, multiline=True, size_hint_y=None, height=dp(56), font_size=sp(10), padding=[dp(6), dp(4)])
-        self.content.add_widget(self.console)
+        # goal calendar and forecast
+        fc = self.card()
+        fc.add_widget(self.label("GOAL CALENDAR", 10, True, "accent"))
+        self.fc_spin = Spinner(text="Add a goal first", values=[], size_hint_y=None, height=dp(42),
+                               background_normal="", background_color=self.col("input"),
+                               color=self.col("accent"), font_size=sp(13))
+        self.fc_spin.bind(text=self.on_goal_pick)
+        fc.add_widget(self.fc_spin)
+        fc.add_widget(self.label("HOURS I SLEEP PER DAY:", 10, True))
+        sleep_in = self.entry("8", text=f"{self.data['sleep']:g}")
+        sleep_in.bind(text=lambda _i, v: self.on_calc("sleep", v))
+        fc.add_widget(sleep_in)
+        fc.add_widget(self.label("HOURS PER DAY I CAN GET MONEY (blank = all awake hours):", 10, True, "muted", dp(34)))
+        earn_in = self.entry("all awake hours", text=f"{self.data['earn_hours']:g}" if self.data["earn_hours"] else "")
+        earn_in.bind(text=lambda _i, v: self.on_calc("earn_hours", v))
+        fc.add_widget(earn_in)
+        fc.add_widget(self.label("R I CAN SAVE PER HOUR (blank = use my history):", 10, True))
+        rate_in = self.entry("use my history", text=f"{self.data['rate']:g}" if self.data["rate"] else "")
+        rate_in.bind(text=lambda _i, v: self.on_calc("rate", v))
+        fc.add_widget(rate_in)
 
-        # Tendered amount
-        self.settle_card = ColorPanel(orientation="vertical", size_hint_y=None, height=dp(68), padding=[dp(10), dp(4)])
-        self.note_label = self.make_label("NOTE PASSED FORWARD: R", height=dp(20), bold=True)
-        self.tendered_input = self.make_input("0.00")
-        self.settle_card.add_widget(self.note_label)
-        self.settle_card.add_widget(self.tendered_input)
-        self.content.add_widget(self.settle_card)
+        fc.add_widget(self.label("SHOW TIME IN:", 10, True))
+        self.unit_spin = Spinner(text=self.data.get("unit", "All units"), values=["All units"],
+                                 size_hint_y=None, height=dp(42), background_normal="",
+                                 background_color=self.col("input"), color=self.col("accent"),
+                                 font_size=sp(13))
+        self.unit_spin.bind(text=self.on_unit_pick)
+        fc.add_widget(self.unit_spin)
+        self.fc_boxes = {}
+        self.fc_rows = {}
+        for unit, color in UNITS:
+            row = BoxLayout(size_hint_y=None, height=dp(34))
+            name_lbl = self.label(unit, 12, True, "text", dp(34))
+            name_lbl.color = color_from_hex(color)
+            val_lbl = self.label("-", 20, True, "text", dp(34), "right")
+            val_lbl.color = color_from_hex(color)
+            row.add_widget(name_lbl)
+            row.add_widget(val_lbl)
+            fc.add_widget(row)
+            self.fc_rows[unit] = val_lbl
+            self.fc_boxes[unit] = row
+        self.fc_note = self.label("", 10, False, "muted", dp(46))
+        fc.add_widget(self.fc_note)
+        self.cal_box = self.stack(dp(4))
+        fc.add_widget(self.cal_box)
+        self.fc_legend = self.stack(dp(2))
+        fc.add_widget(self.fc_legend)
+        today = date.today()
+        self.cal_year, self.cal_month = today.year, today.month
+        menu_content.add_widget(fc)
 
-        # Notes row
-        notes_row = BoxLayout(size_hint_y=None, height=dp(36), spacing=dp(3))
-        self.note_buttons = []
-        for label, val in [("R10", 10), ("R20", 20), ("R50", 50), ("R100", 100), ("R200", 200)]:
-            btn = Button(text=label, font_size=sp(10), bold=True, background_normal="", background_down="")
-            btn.bind(on_release=lambda _btn, v=val: self.quick_cash(v))
-            self.note_buttons.append(btn)
-            notes_row.add_widget(btn)
-        self.content.add_widget(notes_row)
+        # new goal
+        new = self.card()
+        new.add_widget(self.label("NEW GOAL", 10, True, "accent"))
+        self.goal_name = self.entry("What are you saving for?", numeric=False)
+        self.goal_target = self.entry("Target amount (R)")
+        new.add_widget(self.goal_name)
+        new.add_widget(self.goal_target)
+        new.add_widget(self.button("ADD GOAL", self.add_goal))
+        content.add_widget(new)
 
-        # Coins row
-        coins_row = BoxLayout(size_hint_y=None, height=dp(36), spacing=dp(3))
-        self.coin_buttons = []
-        for label, val in [("R1 Coin", 1), ("R2 Coin", 2), ("R5 Coin", 5)]:
-            btn = Button(text=label, font_size=sp(10), bold=True, background_normal="", background_down="")
-            btn.bind(on_release=lambda _btn, v=val: self.quick_cash(v))
-            self.coin_buttons.append(btn)
-            coins_row.add_widget(btn)
-        self.content.add_widget(coins_row)
+        # goals
+        self.goals_box = self.stack(dp(10))
+        content.add_widget(self.goals_box)
 
-        # Calculate button
-        self.calc_button = Button(text="CALCULATE CHANGE", size_hint_y=None, height=dp(42), font_size=sp(11), bold=True, background_normal="", background_down="", on_release=self.calculate_change)
-        self.content.add_widget(self.calc_button)
+        self.update_plan()
+        self.update_total()
+        self.render_goals()
+        self.update_forecast(True)
+        self.last_day = time.strftime("%Y-%m-%d")
+        self.tick_clock()
+        self.tick = Clock.schedule_interval(self.tick_clock, 1)
+        self.set_quote(self.open_moment())
 
-        # Status & Delta output
-        self.status_label = Label(text="AWAITING CASH INPUT", font_size=sp(10), bold=True, size_hint_y=None, height=dp(20))
-        self.delta_label = Label(text="R 0.00", font_size=sp(22), bold=True, size_hint_y=None, height=dp(30))
-        self.content.add_widget(self.status_label)
-        self.content.add_widget(self.delta_label)
+    def open_moment(self):
+        goals = self.data["goals"]
+        if goals:
+            last = max((g["log"][-1]["t"] if g["log"] else g["id"]) for g in goals)
+            if days_ago(last) >= 1:
+                return "idle"
+        return "daily"
 
-        # Bottom Action Bar (Reset + Undo)
-        bottom_bar = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(4))
-        self.reset_button = Button(text="RESET", font_size=sp(10), bold=True, background_normal="", background_down="", on_release=self.reset_app)
-        self.undo_button = Button(text="UNDO LAST", font_size=sp(10), bold=True, background_normal="", background_down="", on_release=self.undo_last)
-        bottom_bar.add_widget(self.reset_button)
-        bottom_bar.add_widget(self.undo_button)
-        self.root_layout.add_widget(bottom_bar)
+    def set_quote(self, moment):
+        pool = QUOTES.get(self.data["age"], {}).get(moment) or ["Small steps add up."]
+        choices = [q for q in pool if q != self.quote_label.text] or pool
+        self.quote_label.text = random.choice(choices)
 
-        self.apply_theme()
-        return self.root_layout
+    def fit_width(self, *_):
+        self.shell.width = min(Window.width, dp(600))
+        if self.menu:
+            self.menu.width = min(Window.width * 0.96, dp(600))
 
-    def cycle_theme(self, *_):
-        self.theme_index = (self.theme_index + 1) % len(THEMES)
-        self.apply_theme()
+    def stop_tick(self):
+        if self.tick:
+            self.tick.cancel()
+            self.tick = None
 
-    def apply_theme(self):
-        t = THEMES[self.theme_index]
-        bg = color_from_hex(t["bg"])
-        card = color_from_hex(t["card"])
-        inp = color_from_hex(t["input"])
-        accent = color_from_hex(t["accent"])
-        text = color_from_hex(t["text"])
-        accent_text = color_from_hex(t["accent_text"])
-        muted = color_from_hex(t["muted"])
+    def tick_clock(self, *_):
+        now = time.localtime()
+        self.time_label.text = time.strftime("%H:%M:%S", now)
+        self.date_label.text = time.strftime("%A\n%d %B %Y", now)
+        self.clock_widget.draw()
+        today = time.strftime("%Y-%m-%d", now)
+        if today != self.last_day:
+            self.last_day = today
+            self.render_goals()
+            self.update_forecast()
 
-        Window.clearcolor = bg
-        self.theme_button.text = t["name"].upper()
-        self.theme_button.background_color = accent
-        self.theme_button.color = accent_text
+    def on_calc(self, key, value):
+        self.data[key] = to_float(value)
+        self.save()
+        self.update_forecast()
 
-        self.language_label.color = muted
-        self.language_spinner.background_color = card
-        self.language_spinner.color = text
+    def on_unit_pick(self, *_):
+        if not self._fc_busy:
+            self.data["unit"] = self.unit_spin.text
+            self.save()
+            self.update_forecast()
 
-        self.dashboard.panel_color = card
-        self.total_label.color = muted
-        self.bill_label.color = text
+    def on_goal_pick(self, *_):
+        if not self._fc_busy:
+            self.update_forecast(True)
 
-        self.fare_label.color = muted
-        self.fare_input.background_color = inp
-        self.fare_input.foreground_color = text
+    def shift_month(self, step):
+        index = self.cal_year * 12 + (self.cal_month - 1) + step
+        index = min(max(index, MIN_YEAR * 12), MAX_YEAR * 12 + 11)
+        self.cal_year, self.cal_month = index // 12, index % 12 + 1
+        self.render_calendar(self._finish)
 
-        self.grid_label.color = muted
-        for btn in self.quantity_buttons:
-            btn.background_color = card
-            btn.color = accent
+    def go_today(self):
+        today = date.today()
+        self.cal_year, self.cal_month = today.year, today.month
+        self.sel_date = None
+        self.render_calendar(self._finish)
 
-        self.console.background_color = inp
-        self.console.foreground_color = accent
+    def go_to(self, year, month, day=None):
+        self.cal_year, self.cal_month = year, month
+        self.sel_date = date(year, month, day) if day else None
+        self.render_calendar(self._finish)
 
-        self.settle_card.panel_color = card
-        self.note_label.color = muted
-        self.tendered_input.background_color = inp
-        self.tendered_input.foreground_color = accent
+    def select_day(self, d):
+        self.sel_date = None if d == self.sel_date else d
+        self.render_calendar(self._finish)
 
-        for btn in self.note_buttons:
-            btn.background_color = accent
-            btn.color = accent_text
-        for btn in self.coin_buttons:
-            btn.background_color = card
-            btn.color = accent
+    def ask_date(self, *_):
+        box = BoxLayout(orientation="vertical", padding=dp(12), spacing=dp(8))
+        box.add_widget(Label(text="Type a date, a month or a year", font_size=sp(13),
+                             size_hint_y=None, height=dp(24)))
+        field = self.entry("2030-05-14 or 14/05/2030 or 2030", numeric=False)
+        error = self.label("", 11, False, "muted", dp(22))
+        error.color = color_from_hex(DOWN)
+        popup = Popup(title="Go to date", content=box, size_hint=(None, None),
+                      size=(min(Window.width * 0.9, dp(420)), dp(250)))
 
-        self.calc_button.background_color = inp
-        self.calc_button.color = text
-
-        if self.status_kind == "short":
-            self.status_label.color = color_from_hex("#D97272")
-            self.delta_label.color = color_from_hex("#D97272")
-        elif self.status_kind == "settled":
-            self.status_label.color = accent
-            self.delta_label.color = accent
-        else:
-            self.status_label.color = muted
-            self.delta_label.color = accent
-
-        self.reset_button.background_color = card
-        self.reset_button.color = text
-        self.undo_button.background_color = inp
-        self.undo_button.color = text
-
-    def switch_language(self, _spinner, lang):
-        s = LANGUAGES[lang]
-        self.total_label.text = s["total_lbl"]
-        self.fare_label.text = s["fare_lbl"]
-        self.grid_label.text = s["grid_lbl"]
-        self.note_label.text = s["note_lbl"]
-        self.calc_button.text = s["calc_btn"]
-        self.reset_button.text = s["reset_btn"]
-        self.undo_button.text = s["undo_btn"]
-
-        person_word = s["person"]
-        for i, btn in enumerate(self.quantity_buttons, start=1):
-            btn.text = f"{i} {person_word}"
-
-        if self.status_kind == "awaiting":
-            self.status_label.text = s["init_status"]
-        elif self.status_kind == "short":
-            self.status_label.text = s["short_status"]
-
-    def add_fare(self, count):
-        try:
-            if not self.fare_input.text.strip():
+        def go(*_):
+            parsed = parse_date_text(field.text)
+            if not parsed:
+                error.text = f"Use a real date between the years {MIN_YEAR} and {MAX_YEAR}."
                 return
-            fare = float(self.fare_input.text)
-            subtotal = fare * count
-            self.total += subtotal
-            
-            log_entry = {"amount": subtotal, "text": f"Added: {count} x R{fare:.2f} -> R{subtotal:.2f}\n"}
-            self.entry_log.append(log_entry)
-            
-            self.console.text += log_entry["text"]
-            self.bill_label.text = f"R {self.total:.2f}"
-        except ValueError:
-            pass
+            popup.dismiss()
+            self.go_to(*parsed)
 
-    def undo_last(self, *_):
-        if self.entry_log:
-            last = self.entry_log.pop()
-            self.total -= last["amount"]
-            if self.total < 0:
-                self.total = 0.0
-            self.bill_label.text = f"R {self.total:.2f}"
-            self.console.text = "".join([item["text"] for item in self.entry_log])
+        field.bind(on_text_validate=go)
+        row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        row.add_widget(self.button("CANCEL", lambda _b: popup.dismiss(), filled=False))
+        row.add_widget(self.button("GO", go))
+        box.add_widget(field)
+        box.add_widget(error)
+        box.add_widget(row)
+        popup.open()
 
-    def quick_cash(self, amount):
-        """Accumulates notes and coins together (e.g., R200 + R5 = R205)."""
-        try:
-            current_val = float(self.tendered_input.text) if self.tendered_input.text.strip() else 0.0
-        except ValueError:
-            current_val = 0.0
-        
-        new_total = current_val + amount
-        
-        if new_total.is_integer():
-            self.tendered_input.text = str(int(new_total))
-        else:
-            self.tendered_input.text = str(new_total)
-            
-        self.calculate_change()
+    def update_forecast(self, jump=False):
+        self._fc_busy = True
+        goals = self.data["goals"]
+        labels = [f"{i + 1}. {g['name']}" for i, g in enumerate(goals)]
+        self.fc_map = dict(zip(labels, goals))
+        self.fc_spin.values = labels
+        if self.fc_spin.text not in self.fc_map:
+            self.fc_spin.text = labels[0] if labels else "Add a goal first"
+            jump = True
 
-    def calculate_change(self, *_):
-        lang = self.language_spinner.text
-        s = LANGUAGES[lang]
-        try:
-            if self.total == 0 or not self.tendered_input.text.strip():
-                return
-            tendered = float(self.tendered_input.text)
-            delta = tendered - self.total
-            if delta < 0:
-                self.status_kind = "short"
-                self.status_label.text = s["short_status"]
-                self.delta_label.text = f"- R {abs(delta):.2f}"
+        # finish date of every goal, shown in the legend and on the calendar
+        finish = {}
+        self.fc_legend.clear_widgets()
+        for i, g in enumerate(goals):
+            f = forecast(g, self.data)
+            color = BRIGHT[i % len(BRIGHT)]
+            if f == "done":
+                text = "goal reached"
+            elif f is None:
+                text = "no forecast yet"
+            elif f["days"] > 36500:
+                text = "more than 100 years away"
             else:
-                self.status_kind = "settled"
-                self.status_label.text = "U-SHINTSHO LUKHIPHILE!" if lang == "isiZulu" else "CHANGE SETTLED"
-                self.delta_label.text = f"R {delta:.2f}"
-            self.apply_theme()
-        except ValueError:
-            pass
+                d = date.today() + timedelta(days=math.ceil(f["days"]))
+                finish[d] = color if d not in finish else "#FFFFFF"
+                text = d.strftime("%d %b %Y")
+            line = self.label(f"[color={color}]#{i + 1}[/color] {escape_markup(g['name'])}: {text}",
+                              11, False, "text", dp(20))
+            line.markup = True
+            self.fc_legend.add_widget(line)
 
-    def reset_app(self, *_):
-        lang = self.language_spinner.text
-        self.total = 0.0
-        self.entry_log.clear()
-        self.fare_input.text = ""
-        self.tendered_input.text = ""
-        self.bill_label.text = "R 0.00"
-        self.console.text = ""
-        self.status_kind = "awaiting"
-        self.status_label.text = LANGUAGES[lang]["init_status"]
-        self.delta_label.text = "R 0.00"
-        self.apply_theme()
+        # time units for the selected goal
+        sel = self.fc_map.get(self.fc_spin.text)
+        f = forecast(sel, self.data) if sel else None
+        if isinstance(f, dict):
+            vals = unit_values(f["days"])
+            note = (f"Sleep {self.data['sleep']:g} h, awake {f['awake']:g} h, earning {f['hours']:g} h a day\n"
+                    f"Saving {money(f['daily'])} a day, {f['days'] * f['hours']:,.0f} h of earning time needed")
+            if jump and f["days"] <= 36500:
+                d = date.today() + timedelta(days=math.ceil(f["days"]))
+                self.cal_year, self.cal_month = d.year, d.month
+        elif f == "done":
+            vals, note = {u: "0" for u, _c in UNITS}, "Goal reached!"
+        elif sel:
+            vals, note = {u: "-" for u, _c in UNITS}, "Make a deposit or enter R per hour to see a forecast."
+        else:
+            vals, note = {u: "-" for u, _c in UNITS}, "Add a goal to see a forecast."
+        age_units = units_for(self.data["age"])
+        self.unit_spin.values = ["All units"] + age_units
+        if self.unit_spin.text not in self.unit_spin.values:
+            self.unit_spin.text = "All units"
+            self.data["unit"] = "All units"
+        pick = self.unit_spin.text
+        for unit, _c in UNITS:
+            self.fc_rows[unit].text = vals[unit]
+            show = unit in age_units and pick in ("All units", unit)
+            box = self.fc_boxes[unit]
+            box.height = dp(34) if show else 0
+            box.opacity = 1 if show else 0
+            box.disabled = not show
+        self.fc_note.text = note
+        self._finish = finish
+        self.render_calendar(finish)
+        self._fc_busy = False
+
+    def render_calendar(self, finish):
+        box = self.cal_box
+        box.clear_widgets()
+        today = date.today()
+        inv = invert_hex(self.t["accent"])  # today = the inverse of the age theme
+        inv_text = readable_on(inv)
+
+        head = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(4))
+        for text, step in (("<<", -12), ("<", -1)):
+            b = self.button(text, lambda _b, s=step: self.shift_month(s), filled=False, height=dp(40))
+            b.size_hint_x = None
+            b.width = dp(44)
+            head.add_widget(b)
+        title = DoubleTapLabel(callback=self.ask_date,
+                               text=f"{calendar.month_name[self.cal_month]} {self.cal_year}",
+                               font_size=sp(14), bold=True, color=self.col("text"),
+                               halign="center", valign="middle")
+        title.bind(size=lambda inst, s: setattr(inst, "text_size", s))
+        head.add_widget(title)
+        for text, step in ((">", 1), (">>", 12)):
+            b = self.button(text, lambda _b, s=step: self.shift_month(s), filled=False, height=dp(40))
+            b.size_hint_x = None
+            b.width = dp(44)
+            head.add_widget(b)
+        box.add_widget(head)
+
+        actions = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(6))
+        actions.add_widget(self.button("TODAY", lambda _b: self.go_today(), height=dp(40)))
+        actions.add_widget(self.button("GO TO DATE", lambda _b: self.ask_date(), filled=False, height=dp(40)))
+        box.add_widget(actions)
+
+        names = BoxLayout(size_hint_y=None, height=dp(20))
+        for n in ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"):
+            names.add_widget(self.label(n, 10, True, "muted", dp(20), "center"))
+        box.add_widget(names)
+
+        weeks = calendar.monthcalendar(self.cal_year, self.cal_month)
+        grid = GridLayout(cols=7, spacing=dp(3), size_hint_y=None,
+                          height=dp(38) * len(weeks) + dp(3) * (len(weeks) - 1))
+        for week in weeks:
+            for day in week:
+                if not day:
+                    grid.add_widget(Widget())
+                    continue
+                d = date(self.cal_year, self.cal_month, day)
+                if d in finish:
+                    bg, fg = color_from_hex(finish[d]), color_from_hex("#000000")
+                elif d == self.sel_date:
+                    bg, fg = self.col("accent"), self.col("accent_text")
+                elif d == today:
+                    bg, fg = inv, inv_text
+                else:
+                    bg, fg = self.col("input"), self.col("text")
+                grid.add_widget(Button(text=str(day), font_size=sp(12), bold=True,
+                                       background_normal="", background_down="",
+                                       background_color=bg, color=fg,
+                                       on_release=lambda _b, dd=d: self.select_day(dd)))
+        box.add_widget(grid)
+
+        chip = ColorPanel(size_hint_y=None, height=dp(34), padding=[dp(10), 0], panel_color=inv)
+        chip_lbl = Label(text=f"TODAY: {today.strftime('%A, %d %B %Y')}", font_size=sp(12), bold=True,
+                         color=inv_text, halign="left", valign="middle")
+        chip_lbl.bind(size=lambda inst, s: setattr(inst, "text_size", s))
+        chip.add_widget(chip_lbl)
+        box.add_widget(chip)
+
+        if self.sel_date:
+            n = (self.sel_date - today).days
+            when = "today" if n == 0 else f"in {plural(n, 'day')}" if n > 0 else f"{plural(-n, 'day')} ago"
+            text = f"Selected: {self.sel_date.strftime('%A, %d %B %Y')} ({when})"
+            goal = self.fc_map.get(self.fc_spin.text)
+            f = forecast(goal, self.data) if goal else None
+            if n > 0 and isinstance(f, dict):
+                projected = min(goal["target"], goal["saved"] + f["daily"] * n)
+                text += f"\nBy then you could have {money(projected)} of {money(goal['target'])}."
+            box.add_widget(self.label(text, 11, False, "text", dp(48)))
+
+        box.add_widget(self.label(
+            "Bright days are goal finish dates (white = several goals). Tap a day to select it. "
+            "Double tap the month name to type any date. << and >> jump a year.", 10, False, "muted", dp(46)))
+
+    def on_money(self, key, value):
+        self.data[key] = to_float(value)
+        self.save()
+        self.update_plan()
+
+    def update_plan(self):
+        self.plan_box.clear_widgets()
+        age, inc, exp = self.data["age"], self.data["income"], self.data["expenses"]
+        if inc <= 0:
+            self.plan_box.add_widget(self.label("Enter your monthly income to see your plan.", 11))
+            return
+        for name, amount, tag in plan_rows(age, inc, exp):
+            row = BoxLayout(size_hint_y=None, height=dp(26))
+            row.add_widget(self.label(f"{name} {tag}".strip(), 12, False, "text", dp(26)))
+            row.add_widget(self.label(money(amount), 13, True, "accent", dp(26), "right"))
+            self.plan_box.add_widget(row)
+        if age in ("adult", "pensioner") and exp > inc:
+            warn = self.label("Your expenses are higher than your income.", 11)
+            warn.color = color_from_hex(DOWN)
+            self.plan_box.add_widget(warn)
+
+    def update_total(self):
+        goals = self.data["goals"]
+        self.total_label.text = money(sum(g["saved"] for g in goals))
+        remaining = sum(max(g["target"] - g["saved"], 0) for g in goals)
+        if goals:
+            word = "goal" if len(goals) == 1 else "goals"
+            self.count_label.text = f"Across {len(goals)} {word}, {money(remaining)} to go."
+        else:
+            self.count_label.text = "Add your first goal below."
+        self.update_forecast()
+
+    # ---------- goals ----------
+    def add_goal(self, *_):
+        name = self.goal_name.text.strip()
+        target = to_float(self.goal_target.text)
+        if not name or target <= 0:
+            self.notify("Enter a goal name and a target above R0.")
+            return
+        self.data["goals"].append({"id": time.time(), "name": name, "target": target,
+                                   "saved": 0.0, "log": []})
+        self.goal_name.text = ""
+        self.goal_target.text = ""
+        self.save()
+        self.update_total()
+        self.render_goals()
+
+    def delete_goal(self, goal):
+        self.data["goals"].remove(goal)
+        self.save()
+        self.update_total()
+        self.render_goals()
+
+    def transact(self, goal, kind, amount_text, note):
+        amount = to_float(amount_text)
+        if amount <= 0:
+            self.notify("Enter an amount first.")
+            return
+        if kind == "withdraw" and amount > goal["saved"] + 1e-9:
+            self.notify(f"You only have {money(goal['saved'])} in this goal.")
+            return
+        before = goal["saved"] / goal["target"]
+        sign = 1 if kind == "deposit" else -1
+        goal["saved"] = round(goal["saved"] + sign * amount, 2)
+        goal["log"].append({"t": time.time(), "type": kind, "amt": round(amount, 2),
+                            "note": note.strip(), "bal": goal["saved"]})
+        self.save()
+        self.update_total()
+        self.refresh_goal(goal)
+        after = goal["saved"] / goal["target"]
+        crossed = kind == "deposit" and any(before < m <= after for m in (0.5, 1.0))
+        self.set_quote("milestone" if crossed else kind)
+
+    def render_goals(self):
+        self.goals_box.clear_widgets()
+        self.goal_cards = {}
+        for goal in self.data["goals"]:
+            card = self.goal_card(goal)
+            self.goal_cards[id(goal)] = card
+            self.goals_box.add_widget(card)
+
+    def refresh_goal(self, goal):
+        old = self.goal_cards.get(id(goal))
+        if old is None or old.parent is not self.goals_box:
+            self.render_goals()
+            return
+        index = self.goals_box.children.index(old)
+        new = self.goal_card(goal)
+        self.goals_box.remove_widget(old)
+        self.goals_box.add_widget(new, index=index)
+        self.goal_cards[id(goal)] = new
+
+    def notify(self, text):
+        self.msg_label.text = text
+        self.msg_label.height = dp(30)
+        if self._msg_event:
+            self._msg_event.cancel()
+        self._msg_event = Clock.schedule_once(self.clear_notice, 4)
+
+    def clear_notice(self, *_):
+        self.msg_label.text = ""
+        self.msg_label.height = 0
+
+    def confirm_delete(self, goal):
+        box = BoxLayout(orientation="vertical", padding=dp(12), spacing=dp(10))
+        msg = Label(text=f'Delete "{goal["name"]}" and its whole history?', font_size=sp(13),
+                    halign="center", valign="middle")
+        msg.bind(size=lambda inst, s: setattr(inst, "text_size", s))
+        row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        popup = Popup(title="Delete goal", content=box, size_hint=(None, None),
+                      size=(min(Window.width * 0.9, dp(420)), dp(200)))
+        row.add_widget(self.button("CANCEL", lambda _b: popup.dismiss(), filled=False))
+        row.add_widget(self.button("DELETE", lambda _b: (popup.dismiss(), self.delete_goal(goal))))
+        box.add_widget(msg)
+        box.add_widget(row)
+        popup.open()
+
+    def goal_card(self, g):
+        card = self.card()
+        saved, target = g["saved"], g["target"]
+        pct = min(saved / target, 1)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26))
+        name = self.label(g["name"], 15, True, "text", dp(26))
+        name.shorten = True
+        name.size_hint_x = 0.5
+        amt = self.label(f"{money(saved)} of {money(target)}", 11, False, "muted", dp(26), "right")
+        amt.size_hint_x = 0.5
+        head.add_widget(name)
+        head.add_widget(amt)
+        card.add_widget(head)
+
+        card.add_widget(Bar(value=pct, size_hint_y=None, height=dp(12),
+                            track_color=self.col("input"), fill_color=self.col("accent")))
+        done = saved >= target
+        card.add_widget(self.label(
+            "GOAL REACHED" if done else f"{int(pct * 100)}% saved - {money(target - saved)} to go",
+            11, True, "accent" if done else "muted"))
+
+        text, hex_color = goal_status(g)
+        status = self.label(text, 12, True)
+        status.color = color_from_hex(hex_color)
+        card.add_widget(status)
+
+        dep, wd = month_totals(g)
+        card.add_widget(self.label(
+            f"This month: {money(dep)} saved, {money(wd)} withdrawn, net {money(dep - wd)}", 10))
+
+        day_no, streak, days_saved = day_stats(g)
+        card.add_widget(self.label(
+            f"Day {day_no} - streak: {plural(streak, 'day')} - saved on {plural(days_saved, 'day')}", 10))
+        card.add_widget(self.label(last_deposit_text(g), 10))
+
+        # Every day without an update adds a flat orange step to the graph.
+        pts = [0.0] + [x["bal"] for x in g["log"]]
+        idle = days_ago(g["log"][-1]["t"] if g["log"] else g["id"])
+        pts += [pts[-1]] * min(idle, 14)
+        if len(pts) >= 2:
+            card.add_widget(Graph(points=pts, target=target, size_hint_y=None, height=dp(110),
+                                  line_color=self.col("muted")))
+            legend = self.label(
+                f"[color={UP}]Green: saved[/color]  [color={DOWN}]Red: withdrawn[/color]"
+                f"  [color={FLAT}]Orange: no update[/color]", 10)
+            legend.markup = True
+            card.add_widget(legend)
+        else:
+            card.add_widget(self.label("Make a deposit to start your graph.", 11))
+
+        fields = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6))
+        amount_in = self.entry("Amount")
+        amount_in.size_hint_x = 0.4
+        note_in = self.entry("Note (optional)", numeric=False)
+        note_in.size_hint_x = 0.6
+        fields.add_widget(amount_in)
+        fields.add_widget(note_in)
+        card.add_widget(fields)
+
+        buttons = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
+        buttons.add_widget(self.button(
+            "DEPOSIT", lambda _b: self.transact(g, "deposit", amount_in.text, note_in.text)))
+        buttons.add_widget(self.button(
+            "WITHDRAW", lambda _b: self.transact(g, "withdraw", amount_in.text, note_in.text),
+            filled=False))
+        card.add_widget(buttons)
+
+        for x in reversed(g["log"][-5:]):
+            is_dep = x["type"] == "deposit"
+            note = x["note"] or ("Deposit" if is_dep else "Withdrawal")
+            when = time.strftime("%d %b", time.localtime(x["t"]))
+            line = self.label(f"{when}  {'+' if is_dep else '-'}{money(x['amt'])}  {note}  ({money(x['bal'])})",
+                              10, False, "muted", dp(20))
+            line.color = color_from_hex(UP if is_dep else DOWN)
+            card.add_widget(line)
+
+        delete = self.button("DELETE GOAL", lambda _b: self.confirm_delete(g), filled=False, height=dp(32))
+        delete.color = self.col("muted")
+        card.add_widget(delete)
+        return card
 
 
 if __name__ == "__main__":
-    TaxiCalcZA().run()
+    SavingsApp().run()
