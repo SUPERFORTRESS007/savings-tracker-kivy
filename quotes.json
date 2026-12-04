@@ -95,4 +95,116 @@
     "milestone": [
       "You've reached a real milestone. Own it.",
       "This is what discipline looks like.",
-      "The work you did when no one watched
+      "The work you did when no one watched is paying off.",
+      "Halfway there because you kept showing up.",
+      "A goal this size takes character. You have it.",
+      "Proof that small deposits become big results.",
+      "You planned it, you did it. Well done.",
+      "Time to set the next target."
+    ]
+  },
+  "adult": {
+    "daily": [
+      "A budget is permission to spend on what matters.",
+      "Pay your future self first.",
+      "Small, steady savings beat occasional big ones.",
+      "Know your numbers and your plan gets easier.",
+      "Every goal starts with one deposit.",
+      "Security is built quietly, month after month.",
+      "Review your expenses. Small leaks sink big plans.",
+      "Your savings are your freedom to choose."
+    ],
+    "deposit": [
+      "Another deposit, another step toward security.",
+      "Steady and sensible. Well done.",
+      "Your plan just got stronger.",
+      "That's the habit that builds wealth.",
+      "Progress made. Keep the rhythm.",
+      "Future you says thank you.",
+      "Consistent saving is a quiet superpower.",
+      "Good move. Your goal is closer."
+    ],
+    "withdraw": [
+      "Life happens. Rebuild without guilt.",
+      "A withdrawal is not a failure. Refill when you can.",
+      "Adjust the plan and keep going.",
+      "Emergencies are what savings are for.",
+      "Take stock, then start topping up again.",
+      "The goal is still there. So are you.",
+      "One setback doesn't erase your discipline.",
+      "Rebuild step by step."
+    ],
+    "idle": [
+      "No deposit lately. Even a small one restarts the habit.",
+      "The orange line is a reminder, not a judgement.",
+      "Check in with your goal today.",
+      "A quiet month costs more than it seems.",
+      "Small deposits keep the momentum alive.",
+      "Your plan is waiting for you.",
+      "Add what you can, even if it's small.",
+      "Consistency matters more than size."
+    ],
+    "milestone": [
+      "Milestone reached. That took discipline.",
+      "You're proving your plan works.",
+      "Halfway or done, this is real progress.",
+      "Well earned. Be proud of this one.",
+      "Your steady effort paid off.",
+      "A big step toward financial security.",
+      "Celebrate it, then set the next goal.",
+      "This is what planning looks like."
+    ]
+  },
+  "pensioner": {
+    "daily": [
+      "Careful saving keeps your peace of mind.",
+      "Every rand set aside is a comfort for later.",
+      "A steady plan means a calmer day.",
+      "Keep your expenses in view and your savings safe.",
+      "Slow and steady still wins.",
+      "Your savings are your security.",
+      "A little each month adds up to comfort.",
+      "Plan well, rest easy."
+    ],
+    "deposit": [
+      "A good deposit. Your savings are safe and growing.",
+      "Well done. Steady as always.",
+      "Another step toward peace of mind.",
+      "Carefully done. Your goal is closer.",
+      "Sensible and steady.",
+      "That's a comfort for the future.",
+      "Nicely saved.",
+      "Every deposit counts."
+    ],
+    "withdraw": [
+      "Sometimes savings are for exactly this.",
+      "No worries. Rebuild when you can.",
+      "Take it slowly and refill gently.",
+      "Needs come first. Your goal will wait.",
+      "A withdrawal is fine when it's needed.",
+      "Keep an eye on the balance and carry on.",
+      "One step at a time.",
+      "Your goal is still here."
+    ],
+    "idle": [
+      "No deposit lately. Even a little helps.",
+      "A small amount keeps your plan moving.",
+      "Have a look at your goal today.",
+      "The orange line is just a gentle reminder.",
+      "Whenever you can, add a little.",
+      "Steady habits keep savings healthy.",
+      "Your goal is patient, but it misses you.",
+      "A small deposit is always welcome."
+    ],
+    "milestone": [
+      "A fine milestone. Well done.",
+      "Your careful saving has paid off.",
+      "Halfway there, and steadily so.",
+      "A goal reached through patience.",
+      "Be proud of this one.",
+      "Good planning shows.",
+      "Take a moment to enjoy this.",
+      "Ready for the next goal when you are."
+    ]
+  }
+}
