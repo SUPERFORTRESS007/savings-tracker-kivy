@@ -9,7 +9,7 @@ requirements =  python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0
 p4a.branch = v2024.01.21
 orientation = portrait
 fullscreen = 0
-icon.filename = %(source.dir)s/icon.png
+icon.filename = %(source.dir)s/Icon.png
 android.api = 33
 android.minapi = 24
 android.ndk = 25b
